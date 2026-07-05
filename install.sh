@@ -5,7 +5,7 @@ REPO="${F2BUI_REPO:-itandelin/f2bui}"
 VERSION="${F2BUI_VERSION:-latest}"
 INSTALL_DIR="${F2BUI_INSTALL_DIR:-/usr/local/bin}"
 STATE_DIR="${F2BUI_STATE_DIR:-/var/lib/f2bui}"
-LISTEN="${F2BUI_LISTEN:-127.0.0.1:7845}"
+LISTEN="${F2BUI_LISTEN:-0.0.0.0:7845}"
 SERVICE_NAME="${F2BUI_SERVICE_NAME:-f2bui}"
 BINARY_URL="${F2BUI_BINARY_URL:-}"
 DRY_RUN=0
@@ -144,6 +144,19 @@ service_manager() {
   fi
 }
 
+access_url_hint() {
+  host="${LISTEN%:*}"
+  port="${LISTEN##*:}"
+  case "$host" in
+    0.0.0.0|\[::\])
+      echo "http://[当前服务器地址]:${port}/"
+      ;;
+    *)
+      echo "http://${LISTEN}/"
+      ;;
+  esac
+}
+
 install_systemd() {
   unit="/etc/systemd/system/${SERVICE_NAME}.service"
   cat >"$unit" <<UNIT
@@ -193,6 +206,7 @@ host_machine=$(uname -m)
 arch=$(detect_arch)
 url=$(download_url "$arch")
 manager=$(service_manager)
+access_url=$(access_url_hint)
 
 if [ "$DRY_RUN" -eq 1 ]; then
   cat <<PLAN
@@ -206,6 +220,7 @@ Release 架构：linux/${arch}
 安装目录：${INSTALL_DIR}
 状态目录：${STATE_DIR}
 监听地址：${LISTEN}
+访问地址：${access_url}
 服务名称：${SERVICE_NAME}
 服务管理器：${manager}
 PLAN
@@ -253,4 +268,4 @@ echo ""
 echo "请使用下面的一次性初始化令牌创建第一个本地管理员："
 F2BUI_STATE_DIR="$STATE_DIR" "$INSTALL_DIR/f2bui" init-token
 echo ""
-echo "请在本机服务器上打开 http://${LISTEN}/，或通过你自己的反向代理访问。"
+echo "请打开 ${access_url}，或通过你自己的反向代理访问。"

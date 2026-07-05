@@ -14,7 +14,9 @@ test -x dist/f2bui-linux-arm64
 
 echo "== f2bui V1 验收：安装脚本 =="
 sh -n install.sh
-./install.sh --dry-run --version v0.0.0-test --repo itandelin/f2bui >/dev/null
+install_plan=$(./install.sh --dry-run --version v0.0.0-test --repo itandelin/f2bui)
+printf '%s\n' "$install_plan" | grep -F '监听地址：0.0.0.0:7845' >/dev/null
+printf '%s\n' "$install_plan" | grep -F '访问地址：http://[当前服务器地址]:7845/' >/dev/null
 
 echo "== f2bui V1 验收矩阵 =="
 printf '%s\n' \

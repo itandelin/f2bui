@@ -10,12 +10,12 @@ f2bui 是一个安装在本机服务器上的 fail2ban Web 管理界面，用来
 curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | sudo sh
 ```
 
-安装脚本会自动识别 `linux/amd64` 或 `linux/arm64`，下载对应的 release 二进制文件，安装到 `/usr/local/bin/f2bui`，创建 `/var/lib/f2bui`，并在可用时自动注册并启动 systemd 或 OpenRC 服务。
+安装脚本会自动识别 `linux/amd64` 或 `linux/arm64`，下载对应的 release 二进制文件，安装到 `/usr/local/bin/f2bui`，创建 `/var/lib/f2bui`，并在可用时自动注册并启动 systemd 或 OpenRC 服务。安装后的服务默认监听 `0.0.0.0:7845`，也就是允许通过服务器自己的 IP 或域名访问。
 
 安装完成后，脚本会打印一次性初始化令牌。打开本机界面，用该令牌创建第一个管理员账号：
 
 ```text
-http://127.0.0.1:7845/
+http://服务器地址:7845/
 ```
 
 安装指定版本：
@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | s
 ```sh
 curl -fL https://github.com/itandelin/f2bui/releases/latest/download/f2bui-linux-amd64 -o f2bui
 chmod +x f2bui
-F2BUI_STATE_DIR=$PWD/.f2bui-state ./f2bui serve -listen 127.0.0.1:7845
+F2BUI_STATE_DIR=$PWD/.f2bui-state ./f2bui serve -listen 0.0.0.0:7845
 ```
 
 另开一个终端生成首次初始化令牌：
@@ -53,10 +53,10 @@ curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | s
 常用选项：
 
 - `--version v0.1.0`：安装指定 release 版本。
-- `--listen 127.0.0.1:17845`：使用不同的本机监听地址。
+- `--listen 127.0.0.1:17845`：只监听本机地址，适合放在反向代理后面。
+- `--listen 0.0.0.0:17845`：监听所有网卡，适合直接用 `http://服务器地址:17845/` 访问。
 - `--state-dir /var/lib/f2bui`：指定运行状态目录。
 - `--no-service`：只安装二进制文件，不注册系统服务。
 - `--dry-run`：只显示安装计划，不修改当前服务器。
 
-f2bui 默认只监听本机地址。如果需要 TLS 或外网访问，请在前面自行配置反向代理。
-
+安装脚本默认允许从服务器网卡访问 f2bui。如果服务器暴露在公网，建议配合防火墙、反向代理和 TLS 使用。

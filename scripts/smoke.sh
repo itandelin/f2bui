@@ -25,7 +25,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-F2BUI_STATE_DIR="$STATE_DIR" go run ./cmd/f2bui serve -listen "127.0.0.1:${PORT}" >"$SERVER_LOG" 2>&1 &
+F2BUI_STATE_DIR="$STATE_DIR" go run ./cmd/f2bui serve -listen "0.0.0.0:${PORT}" >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 
 ready=0

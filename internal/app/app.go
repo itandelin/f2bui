@@ -64,7 +64,7 @@ func serve(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 
-	if err := ensureLocalhostDefault(*listen); err != nil {
+	if err := validateListenAddress(*listen); err != nil {
 		return err
 	}
 
@@ -192,16 +192,16 @@ func envOrDefault(name, fallback string) string {
 	return value
 }
 
-func ensureLocalhostDefault(listen string) error {
+func validateListenAddress(listen string) error {
 	if listen == "" {
 		return fmt.Errorf("listener address is required")
 	}
-	host, _, err := net.SplitHostPort(listen)
+	_, port, err := net.SplitHostPort(listen)
 	if err != nil {
 		return fmt.Errorf("invalid listener address %q: %w", listen, err)
 	}
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		return fmt.Errorf("refusing public listener %q; configure an explicit local address or reverse proxy", listen)
+	if port == "" {
+		return fmt.Errorf("invalid listener address %q: port is required", listen)
 	}
 	return nil
 }

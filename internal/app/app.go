@@ -76,6 +76,7 @@ func serve(ctx context.Context, args []string, stdout io.Writer) error {
 
 	runner := command.ExecRunner{}
 	detected := detectHostPlatform()
+	authStore := auth.NewFileStore(StatePath("auth.json"))
 	events, err := eventstore.Open(StatePath("events.db"))
 	if err != nil {
 		return err
@@ -90,16 +91,25 @@ func serve(ctx context.Context, args []string, stdout io.Writer) error {
 		Applier:                configoverlay.CommandApplier{Runner: runner},
 		Audit:                  events,
 	})
-	manifest, _ := lifecycle.NewManifestRepository(StatePath("manifest.json")).Load()
-	authStatus, _ := auth.NewFileStore(StatePath("auth.json")).Status()
-	diagnostics := lifecycle.Doctor(StatePath("manifest.json"), *listen, authStatus.Initialized)
+	manifestRepo := lifecycle.NewManifestRepository(StatePath("manifest.json"))
 	geo := geoip.NewManager(geoip.Options{DataDir: StatePath("geoip")})
 	notify := notifications.NewManager(notifications.Options{Path: StatePath("notifications.json"), Events: events})
 	accessManager := access.NewManager(access.Options{Path: StatePath("access.json"), ListenAddress: *listen, Events: events})
-	settingsManager := appsettings.NewManager(appsettings.Options{Manifest: manifest, Diagnostics: diagnostics, OverlayPath: StatePath("fail2ban/jail.d/f2bui.local"), VersionsDir: StatePath("fail2ban/versions"), Events: events})
+	settingsManager := appsettings.NewManager(appsettings.Options{
+		ManifestProvider: func(context.Context) (lifecycle.Manifest, error) {
+			return manifestRepo.Load()
+		},
+		DiagnosticsProvider: func(context.Context) lifecycle.DoctorReport {
+			status, _ := authStore.Status()
+			return lifecycle.Doctor(StatePath("manifest.json"), *listen, status.Initialized)
+		},
+		OverlayPath: StatePath("fail2ban/jail.d/f2bui.local"),
+		VersionsDir: StatePath("fail2ban/versions"),
+		Events:      events,
+	})
 	httpServer := &http.Server{Handler: server.New(server.Options{
 		ListenAddress: *listen,
-		AuthStore:     auth.NewFileStore(StatePath("auth.json")),
+		AuthStore:     authStore,
 		Fail2Ban:      controller,
 		Events:        events,
 		Config:        config,

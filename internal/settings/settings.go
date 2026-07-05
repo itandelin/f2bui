@@ -16,11 +16,13 @@ type AuditRecorder interface {
 }
 
 type Options struct {
-	Manifest    lifecycle.Manifest
-	Diagnostics lifecycle.DoctorReport
-	OverlayPath string
-	VersionsDir string
-	Events      AuditRecorder
+	Manifest            lifecycle.Manifest
+	Diagnostics         lifecycle.DoctorReport
+	ManifestProvider    func(context.Context) (lifecycle.Manifest, error)
+	DiagnosticsProvider func(context.Context) lifecycle.DoctorReport
+	OverlayPath         string
+	VersionsDir         string
+	Events              AuditRecorder
 }
 
 type Snapshot struct {
@@ -40,16 +42,26 @@ func NewManager(options Options) Manager {
 	return Manager{options: options}
 }
 
-func (m Manager) Snapshot(context.Context) Snapshot {
+func (m Manager) Snapshot(ctx context.Context) Snapshot {
+	manifest := m.options.Manifest
+	if m.options.ManifestProvider != nil {
+		if current, err := m.options.ManifestProvider(ctx); err == nil {
+			manifest = current
+		}
+	}
+	diagnostics := m.options.Diagnostics
+	if m.options.DiagnosticsProvider != nil {
+		diagnostics = m.options.DiagnosticsProvider(ctx)
+	}
 	snapshot := Snapshot{
 		AccountActions:    []string{"change_password", "reset_admin_from_cli"},
-		Manifest:          m.options.Manifest,
+		Manifest:          manifest,
 		UninstallGuidance: "f2bui uninstall removes f2bui-owned assets; fail2ban is not removed by default.",
-		Diagnostics:       m.options.Diagnostics,
+		Diagnostics:       diagnostics,
 		LinkedSections:    []string{"geoip", "notification_channels", "trusted_proxies", "rollback", "diagnostics"},
 	}
-	if !m.options.Diagnostics.Healthy || hasMessages(m.options.Diagnostics.Messages) {
-		snapshot.DiagnosticsNextSteps = strings.Join(m.options.Diagnostics.Messages, "; ")
+	if !diagnostics.Healthy || hasMessages(diagnostics.Messages) {
+		snapshot.DiagnosticsNextSteps = strings.Join(diagnostics.Messages, "; ")
 		if snapshot.DiagnosticsNextSteps == "" {
 			snapshot.DiagnosticsNextSteps = "run f2bui doctor for detailed health checks"
 		}

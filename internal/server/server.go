@@ -458,6 +458,10 @@ func New(options Options) http.Handler {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
 			return
 		}
+		if options.GeoIP == nil {
+			writeError(w, http.StatusServiceUnavailable, "geoip manager is not configured")
+			return
+		}
 		var input struct{ Path, Version string }
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid geoip import request")
@@ -472,6 +476,10 @@ func New(options Options) http.Handler {
 	})
 	mux.HandleFunc("POST /api/geoip/auto-update", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
+			return
+		}
+		if options.GeoIP == nil {
+			writeError(w, http.StatusServiceUnavailable, "geoip manager is not configured")
 			return
 		}
 		var input struct{ Enabled bool }
@@ -489,6 +497,10 @@ func New(options Options) http.Handler {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
 			return
 		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
+			return
+		}
 		channels, err := options.Notifications.ListChannels(r.Context())
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
@@ -499,6 +511,10 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("POST /api/notifications/channels", func(w http.ResponseWriter, r *http.Request) {
 		admin, ok := requireAuth(w, r, options.AuthStore)
 		if !ok {
+			return
+		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
 			return
 		}
 		var channel notifications.Channel
@@ -518,6 +534,10 @@ func New(options Options) http.Handler {
 		if !ok {
 			return
 		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
+			return
+		}
 		var input struct{ ChannelID string }
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid notification test request")
@@ -533,6 +553,10 @@ func New(options Options) http.Handler {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
 			return
 		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
+			return
+		}
 		history, err := options.Notifications.DeliveryHistory(r.Context(), 100)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
@@ -543,6 +567,10 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("POST /api/notifications/rules", func(w http.ResponseWriter, r *http.Request) {
 		admin, ok := requireAuth(w, r, options.AuthStore)
 		if !ok {
+			return
+		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
 			return
 		}
 		var rule notifications.Rule
@@ -560,6 +588,10 @@ func New(options Options) http.Handler {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
 			return
 		}
+		if options.Notifications == nil {
+			writeError(w, http.StatusServiceUnavailable, "notification manager is not configured")
+			return
+		}
 		result, err := options.Notifications.EvaluateRules(r.Context(), time.Now().UTC())
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
@@ -569,6 +601,10 @@ func New(options Options) http.Handler {
 	})
 	mux.HandleFunc("GET /api/access", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
+			return
+		}
+		if options.Access == nil {
+			writeError(w, http.StatusServiceUnavailable, "access manager is not configured")
 			return
 		}
 		settings, err := options.Access.Settings(r.Context())
@@ -581,6 +617,10 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("POST /api/access", func(w http.ResponseWriter, r *http.Request) {
 		admin, ok := requireAuth(w, r, options.AuthStore)
 		if !ok {
+			return
+		}
+		if options.Access == nil {
+			writeError(w, http.StatusServiceUnavailable, "access manager is not configured")
 			return
 		}
 		var settings access.Settings
@@ -598,11 +638,19 @@ func New(options Options) http.Handler {
 		if _, ok := requireAuth(w, r, options.AuthStore); !ok {
 			return
 		}
+		if options.Settings == nil {
+			writeError(w, http.StatusServiceUnavailable, "settings manager is not configured")
+			return
+		}
 		writeJSON(w, http.StatusOK, options.Settings.Snapshot(r.Context()))
 	})
 	mux.HandleFunc("POST /api/settings/rollback", func(w http.ResponseWriter, r *http.Request) {
 		admin, ok := requireAuth(w, r, options.AuthStore)
 		if !ok {
+			return
+		}
+		if options.Settings == nil {
+			writeError(w, http.StatusServiceUnavailable, "settings manager is not configured")
 			return
 		}
 		var input struct {
@@ -650,6 +698,8 @@ func serveAsset(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasSuffix(name, ".css") {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	} else if strings.HasSuffix(name, ".js") {
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(content)

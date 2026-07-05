@@ -43,7 +43,7 @@ func TestEmbeddedUIShellIsServedByBackend(t *testing.T) {
 		t.Fatalf("expected 200, got %d", response.Code)
 	}
 	body := response.Body.String()
-	for _, want := range []string{"f2bui", "Local Server Management UI", "Service shell ready"} {
+	for _, want := range []string{"f2bui", "Local Server Management UI", "/assets/app.js"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("expected UI shell to contain %q, got %s", want, body)
 		}
@@ -52,7 +52,7 @@ func TestEmbeddedUIShellIsServedByBackend(t *testing.T) {
 
 func TestEmbeddedUIAssetIsServedByBackend(t *testing.T) {
 	handler := New(Options{ListenAddress: "127.0.0.1:7845"})
-	request := httptest.NewRequest(http.MethodGet, "/assets/app.css", nil)
+	request := httptest.NewRequest(http.MethodGet, "/assets/app.js", nil)
 	response := httptest.NewRecorder()
 
 	handler.ServeHTTP(response, request)
@@ -60,8 +60,8 @@ func TestEmbeddedUIAssetIsServedByBackend(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", response.Code)
 	}
-	if !strings.Contains(response.Body.String(), ".shell") {
-		t.Fatalf("expected embedded stylesheet, got %s", response.Body.String())
+	if !strings.Contains(response.Body.String(), "Guided Setup") || !strings.Contains(response.Body.String(), "/api/overview") {
+		t.Fatalf("expected embedded application script, got %s", response.Body.String())
 	}
 }
 
@@ -108,6 +108,7 @@ func TestSetupLoginAndProtectedAPIRoutes(t *testing.T) {
 	if authorized.Code != http.StatusOK {
 		t.Fatalf("expected authorized API success, got %d %s", authorized.Code, authorized.Body.String())
 	}
+
 }
 
 func TestFail2banStatusAPIsRequireAuthentication(t *testing.T) {
@@ -140,6 +141,32 @@ func TestFail2banStatusAPIsRequireAuthentication(t *testing.T) {
 	}
 	if !strings.Contains(authorized.Body.String(), `"totalBanned":1`) {
 		t.Fatalf("unexpected overview response: %s", authorized.Body.String())
+	}
+}
+
+func TestOptionalManagersReturnServiceUnavailable(t *testing.T) {
+	store := auth.NewFileStore(filepath.Join(t.TempDir(), "auth.json"))
+	token, err := store.GenerateSetupToken("initialization")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreateFirstAdministrator(token, "admin", "correct horse battery staple"); err != nil {
+		t.Fatal(err)
+	}
+	session, err := store.Login("admin", "correct horse battery staple")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := New(Options{ListenAddress: "127.0.0.1:7845", AuthStore: store})
+
+	for _, path := range []string{"/api/geoip", "/api/notifications/channels", "/api/access", "/api/settings"} {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.Header.Set("Authorization", "Bearer "+session.Token)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusServiceUnavailable {
+			t.Fatalf("expected %s to return 503 when manager is missing, got %d", path, response.Code)
+		}
 	}
 }
 

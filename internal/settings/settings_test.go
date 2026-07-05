@@ -25,6 +25,25 @@ func TestSettingsSnapshotShowsManifestDiagnosticsAndLinkedSections(t *testing.T)
 	}
 }
 
+func TestSettingsSnapshotUsesDynamicDiagnostics(t *testing.T) {
+	initialized := false
+	manager := NewManager(Options{
+		DiagnosticsProvider: func(context.Context) lifecycle.DoctorReport {
+			return lifecycle.DoctorReport{Healthy: initialized, ManifestReadable: true, ListenAddress: "127.0.0.1:7845", Initialized: initialized, Messages: diagnosticMessages(initialized)}
+		},
+	})
+
+	before := manager.Snapshot(context.Background())
+	if before.Diagnostics.Initialized || !strings.Contains(before.DiagnosticsNextSteps, "local administrator is not initialized") {
+		t.Fatalf("expected uninitialized diagnostic before setup: %#v", before)
+	}
+	initialized = true
+	after := manager.Snapshot(context.Background())
+	if !after.Diagnostics.Initialized || strings.Contains(after.DiagnosticsNextSteps, "local administrator is not initialized") {
+		t.Fatalf("expected fresh initialized diagnostic after setup: %#v", after)
+	}
+}
+
 func TestRollbackRequiresConfirmationAndAuditsSuccess(t *testing.T) {
 	root := t.TempDir()
 	overlay := filepath.Join(root, "f2bui.local")
@@ -62,4 +81,11 @@ func TestRollbackRequiresConfirmationAndAuditsSuccess(t *testing.T) {
 	if len(audit) != 1 || audit[0].Action != "settings.rollback" {
 		t.Fatalf("missing rollback audit: %#v", audit)
 	}
+}
+
+func diagnosticMessages(initialized bool) []string {
+	if initialized {
+		return nil
+	}
+	return []string{"local administrator is not initialized"}
 }

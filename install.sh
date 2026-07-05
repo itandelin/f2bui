@@ -188,6 +188,8 @@ INIT
   rc-service "$SERVICE_NAME" restart
 }
 
+host_os=$(uname -s | tr '[:upper:]' '[:lower:]')
+host_machine=$(uname -m)
 arch=$(detect_arch)
 url=$(download_url "$arch")
 manager=$(service_manager)
@@ -197,6 +199,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
 f2bui 安装计划
 仓库：${REPO}
 版本：${VERSION}
+当前系统：${host_os}
+当前处理器：${host_machine}
+Release 架构：linux/${arch}
 下载地址：${url}
 安装目录：${INSTALL_DIR}
 状态目录：${STATE_DIR}

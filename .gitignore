@@ -1,0 +1,47 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Go build and test artifacts
+dist/
+bin/
+build/
+coverage.out
+coverage.html
+*.test
+*.prof
+*.pprof
+
+# f2bui local runtime state
+auth.json
+events.db
+events.db-*
+manifest.json
+notifications.json
+access.json
+geoip/
+fail2ban/
+*.log
+*.pid
+
+# Private development and agent documentation
+AGENTS.md
+CONTEXT.md
+docs/
+acceptance/
+
+# Temporary local planning scratchpad
+.scratch/

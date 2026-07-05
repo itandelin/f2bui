@@ -19,6 +19,9 @@ Thumbs.db
 dist/
 bin/
 build/
+f2bui
+f2bui-linux-*
+checksums.txt
 coverage.out
 coverage.html
 *.test

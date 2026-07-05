@@ -1,4 +1,4 @@
-name: Release
+name: 发布
 
 on:
   push:
@@ -13,19 +13,19 @@ jobs:
   build-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: 拉取代码
         uses: actions/checkout@v4
 
-      - name: Set up Go
+      - name: 配置 Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
 
-      - name: Test
+      - name: 运行测试
         run: go test ./...
 
-      - name: Build Linux release binaries
+      - name: 构建 Linux Release 二进制文件
         run: |
           mkdir -p dist
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o dist/f2bui-linux-amd64 ./cmd/f2bui
@@ -33,7 +33,7 @@ jobs:
           cd dist
           sha256sum f2bui-linux-amd64 f2bui-linux-arm64 > checksums.txt
 
-      - name: Upload workflow artifacts
+      - name: 上传工作流产物
         uses: actions/upload-artifact@v4
         with:
           name: f2bui-linux-binaries
@@ -42,7 +42,7 @@ jobs:
             dist/f2bui-linux-arm64
             dist/checksums.txt
 
-      - name: Publish GitHub Release
+      - name: 发布 GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
@@ -50,4 +50,3 @@ jobs:
             dist/f2bui-linux-amd64
             dist/f2bui-linux-arm64
             dist/checksums.txt
-

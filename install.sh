@@ -13,22 +13,22 @@ NO_SERVICE=0
 
 usage() {
   cat <<USAGE
-Install f2bui from GitHub release binaries.
+从 GitHub Release 二进制文件安装 f2bui。
 
-Usage:
+用法：
   curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sudo sh
 
-Options:
-  --version VERSION       Release tag to install. Default: latest
-  --repo OWNER/REPO       GitHub repository. Default: ${REPO}
-  --install-dir DIR       Binary directory. Default: ${INSTALL_DIR}
-  --state-dir DIR         f2bui state directory. Default: ${STATE_DIR}
-  --listen ADDR           Listen address. Default: ${LISTEN}
-  --service-name NAME     Service name. Default: ${SERVICE_NAME}
-  --binary-url URL        Override binary download URL, useful for tests/mirrors.
-  --no-service            Install binary only and print the run command.
-  --dry-run               Print planned actions without changing the host.
-  --help                  Show this help.
+选项：
+  --version VERSION       要安装的 Release 标签。默认：latest
+  --repo OWNER/REPO       GitHub 仓库。默认：${REPO}
+  --install-dir DIR       二进制安装目录。默认：${INSTALL_DIR}
+  --state-dir DIR         f2bui 运行状态目录。默认：${STATE_DIR}
+  --listen ADDR           服务监听地址。默认：${LISTEN}
+  --service-name NAME     系统服务名称。默认：${SERVICE_NAME}
+  --binary-url URL        覆盖二进制下载地址，常用于测试或镜像源。
+  --no-service            只安装二进制文件，并打印手动运行命令。
+  --dry-run               只打印安装计划，不修改当前服务器。
+  --help                  显示本帮助。
 USAGE
 }
 
@@ -44,13 +44,13 @@ while [ "$#" -gt 0 ]; do
     --no-service) NO_SERVICE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --help|-h) usage; exit 0 ;;
-    *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
+    *) echo "未知选项：$1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
 need() {
   command -v "$1" >/dev/null 2>&1 || {
-    echo "required command not found: $1" >&2
+    echo "缺少必要命令：$1" >&2
     exit 1
   }
 }
@@ -59,19 +59,19 @@ detect_arch() {
   if [ -n "${F2BUI_ARCH:-}" ]; then
     case "$F2BUI_ARCH" in
       amd64|arm64) echo "$F2BUI_ARCH"; return ;;
-      *) echo "unsupported F2BUI_ARCH: $F2BUI_ARCH" >&2; exit 1 ;;
+      *) echo "不支持的 F2BUI_ARCH：$F2BUI_ARCH" >&2; exit 1 ;;
     esac
   fi
   os=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch=$(uname -m)
   if [ "$os" != "linux" ] && [ "$DRY_RUN" -ne 1 ]; then
-    echo "f2bui release installer currently supports Linux only, got: $os" >&2
+    echo "f2bui Release 安装脚本目前只支持 Linux，当前系统：$os" >&2
     exit 1
   fi
   case "$arch" in
     x86_64|amd64) echo "amd64" ;;
     aarch64|arm64) echo "arm64" ;;
-    *) echo "unsupported CPU architecture: $arch" >&2; exit 1 ;;
+    *) echo "不支持的 CPU 架构：$arch" >&2; exit 1 ;;
   esac
 }
 
@@ -104,7 +104,7 @@ fetch() {
   elif command -v wget >/dev/null 2>&1; then
     wget -O "$output" "$url"
   else
-    echo "curl or wget is required to download f2bui" >&2
+    echo "下载 f2bui 需要 curl 或 wget" >&2
     exit 1
   fi
 }
@@ -115,7 +115,7 @@ verify_checksum() {
   checksums="$3"
   asset="f2bui-linux-${arch}"
   if ! grep -q "[[:space:]]${asset}$" "$checksums"; then
-    echo "checksum for ${asset} not found; skipping checksum verification" >&2
+    echo "没有找到 ${asset} 的校验和，跳过校验" >&2
     return
   fi
   expected=$(grep "[[:space:]]${asset}$" "$checksums" | awk '{print $1}' | head -n 1)
@@ -125,11 +125,11 @@ verify_checksum() {
   elif command -v shasum >/dev/null 2>&1; then
     actual=$(shasum -a 256 "$binary" | awk '{print $1}')
   else
-    echo "sha256sum or shasum not found; skipping checksum verification" >&2
+    echo "没有找到 sha256sum 或 shasum，跳过校验" >&2
     return
   fi
   if [ "$expected" != "$actual" ]; then
-    echo "checksum verification failed for ${asset}" >&2
+    echo "${asset} 校验失败" >&2
     exit 1
   fi
 }
@@ -148,7 +148,7 @@ install_systemd() {
   unit="/etc/systemd/system/${SERVICE_NAME}.service"
   cat >"$unit" <<UNIT
 [Unit]
-Description=f2bui Local fail2ban Management UI
+Description=f2bui 本机 fail2ban 管理界面
 After=network-online.target
 Wants=network-online.target
 
@@ -171,7 +171,7 @@ install_openrc() {
   cat >"$init" <<INIT
 #!/sbin/openrc-run
 name="f2bui"
-description="f2bui Local fail2ban Management UI"
+description="f2bui 本机 fail2ban 管理界面"
 command="${INSTALL_DIR}/f2bui"
 command_args="serve -listen ${LISTEN}"
 command_background="yes"
@@ -194,22 +194,22 @@ manager=$(service_manager)
 
 if [ "$DRY_RUN" -eq 1 ]; then
   cat <<PLAN
-f2bui install plan
-repo: ${REPO}
-version: ${VERSION}
-asset: ${url}
-install_dir: ${INSTALL_DIR}
-state_dir: ${STATE_DIR}
-listen: ${LISTEN}
-service_name: ${SERVICE_NAME}
-service_manager: ${manager}
+f2bui 安装计划
+仓库：${REPO}
+版本：${VERSION}
+下载地址：${url}
+安装目录：${INSTALL_DIR}
+状态目录：${STATE_DIR}
+监听地址：${LISTEN}
+服务名称：${SERVICE_NAME}
+服务管理器：${manager}
 PLAN
   exit 0
 fi
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "root is required to install f2bui as a host service." >&2
-  echo "Run: curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sudo sh" >&2
+  echo "安装 f2bui 为本机服务需要 root 权限。" >&2
+  echo "请运行：curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sudo sh" >&2
   exit 1
 fi
 
@@ -218,13 +218,13 @@ trap 'rm -rf "$tmpdir"' EXIT INT TERM
 binary="$tmpdir/f2bui"
 checksums="$tmpdir/checksums.txt"
 
-echo "Downloading f2bui ${VERSION} for linux/${arch}..."
+echo "正在下载 f2bui ${VERSION}，目标平台 linux/${arch}..."
 fetch "$url" "$binary"
 if [ -z "$BINARY_URL" ]; then
   if fetch "$(checksums_url)" "$checksums" >/dev/null 2>&1; then
     verify_checksum "$arch" "$binary" "$checksums"
   else
-    echo "checksums.txt not available; continuing without checksum verification" >&2
+    echo "未找到 checksums.txt，将在没有校验和验证的情况下继续" >&2
   fi
 fi
 
@@ -233,19 +233,19 @@ mkdir -p "$INSTALL_DIR" "$STATE_DIR"
 install -m 0755 "$binary" "$INSTALL_DIR/f2bui"
 
 if [ "$NO_SERVICE" -eq 1 ] || [ "$manager" = "none" ]; then
-  echo "f2bui installed to ${INSTALL_DIR}/f2bui"
-  echo "Run it with: F2BUI_STATE_DIR=${STATE_DIR} ${INSTALL_DIR}/f2bui serve -listen ${LISTEN}"
+  echo "f2bui 已安装到 ${INSTALL_DIR}/f2bui"
+  echo "可用以下命令手动启动：F2BUI_STATE_DIR=${STATE_DIR} ${INSTALL_DIR}/f2bui serve -listen ${LISTEN}"
 else
   if [ "$manager" = "systemd" ]; then
     install_systemd
   else
     install_openrc
   fi
-  echo "f2bui service installed and started with ${manager}."
+  echo "f2bui 服务已通过 ${manager} 安装并启动。"
 fi
 
 echo ""
-echo "Create the first Local Administrator with this one-time Initialization Token:"
+echo "请使用下面的一次性初始化令牌创建第一个本地管理员："
 F2BUI_STATE_DIR="$STATE_DIR" "$INSTALL_DIR/f2bui" init-token
 echo ""
-echo "Open http://${LISTEN}/ from this server or through your reverse proxy."
+echo "请在本机服务器上打开 http://${LISTEN}/，或通过你自己的反向代理访问。"

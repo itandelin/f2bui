@@ -1,32 +1,32 @@
 # f2bui
 
-f2bui is a local Web UI for managing fail2ban on one Linux server.
+f2bui 是一个安装在本机服务器上的 fail2ban Web 管理界面，用来查看和操作当前服务器上的 fail2ban 状态、封禁记录、日志、报表、通知和基础设置。
 
-## Install From GitHub
+## 从 GitHub 一键安装
 
-The intended user path does not require Go, make, or source checkout. Install the latest GitHub Release binary and register it as a local service:
+普通用户不需要安装 Go、make，也不需要拉取源码。直接运行安装脚本即可下载 GitHub Release 里已经构建好的二进制文件，并注册为本机服务：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | sudo sh
 ```
 
-The installer detects `linux/amd64` or `linux/arm64`, downloads the matching release binary, installs it to `/usr/local/bin/f2bui`, creates `/var/lib/f2bui`, and starts a systemd or OpenRC service when available.
+安装脚本会自动识别 `linux/amd64` 或 `linux/arm64`，下载对应的 release 二进制文件，安装到 `/usr/local/bin/f2bui`，创建 `/var/lib/f2bui`，并在可用时自动注册并启动 systemd 或 OpenRC 服务。
 
-After installation, the script prints a one-time Initialization Token. Open the local UI and create the first administrator:
+安装完成后，脚本会打印一次性初始化令牌。打开本机界面，用该令牌创建第一个管理员账号：
 
 ```text
 http://127.0.0.1:7845/
 ```
 
-For a pinned version:
+安装指定版本：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | sudo sh -s -- --version v0.1.0
 ```
 
-## Run A Release Binary Manually
+## 手动运行 Release 二进制
 
-If you do not want to install a host service, download the binary from GitHub Releases and run it directly:
+如果不想安装为系统服务，也可以直接从 GitHub Releases 下载二进制文件运行：
 
 ```sh
 curl -fL https://github.com/itandelin/f2bui/releases/latest/download/f2bui-linux-amd64 -o f2bui
@@ -34,27 +34,29 @@ chmod +x f2bui
 F2BUI_STATE_DIR=$PWD/.f2bui-state ./f2bui serve -listen 127.0.0.1:7845
 ```
 
-In another shell, generate the first setup token:
+另开一个终端生成首次初始化令牌：
 
 ```sh
 F2BUI_STATE_DIR=$PWD/.f2bui-state ./f2bui init-token
 ```
 
-Use the `linux-arm64` asset on ARM servers.
+ARM 服务器请下载 `f2bui-linux-arm64`。
 
-## Installer Options
+## 安装脚本选项
+
+查看安装脚本帮助：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | sudo sh -s -- --help
 ```
 
-Common options:
+常用选项：
 
-- `--version v0.1.0`: install a specific release tag.
-- `--listen 127.0.0.1:17845`: choose a different local listener.
-- `--state-dir /var/lib/f2bui`: choose where runtime state is stored.
-- `--no-service`: install the binary only and print the command to run it.
-- `--dry-run`: show the install plan without changing the host.
+- `--version v0.1.0`：安装指定 release 版本。
+- `--listen 127.0.0.1:17845`：使用不同的本机监听地址。
+- `--state-dir /var/lib/f2bui`：指定运行状态目录。
+- `--no-service`：只安装二进制文件，不注册系统服务。
+- `--dry-run`：只显示安装计划，不修改当前服务器。
 
-f2bui listens on localhost by default. Put your own reverse proxy in front of it if you need TLS or external access.
+f2bui 默认只监听本机地址。如果需要 TLS 或外网访问，请在前面自行配置反向代理。
 

@@ -18,6 +18,12 @@ install_plan=$(./install.sh --dry-run --version v0.0.0-test --repo itandelin/f2b
 printf '%s\n' "$install_plan" | grep -F '监听地址：0.0.0.0:7845' >/dev/null
 printf '%s\n' "$install_plan" | grep -F '访问地址：http://[当前服务器地址]:7845/' >/dev/null
 
+echo "== f2bui V1 验收：GitHub Release 工作流 =="
+grep -F '      - main' .github/workflows/release.yml >/dev/null
+grep -F '      - "v*"' .github/workflows/release.yml >/dev/null
+grep -F 'gh release create latest' .github/workflows/release.yml >/dev/null
+grep -F 'gh release create "${GITHUB_REF_NAME}"' .github/workflows/release.yml >/dev/null
+
 echo "== f2bui V1 验收矩阵 =="
 printf '%s\n' \
   'debian/ubuntu：apt + systemd 已由 internal/platform 测试覆盖' \

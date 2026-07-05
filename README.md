@@ -24,6 +24,19 @@ http://服务器地址:7845/
 curl -fsSL https://raw.githubusercontent.com/itandelin/f2bui/main/install.sh | sudo sh -s -- --version v0.1.0
 ```
 
+## 自动发布 Release
+
+仓库推送到 GitHub 后，GitHub Actions 会自动生成安装脚本使用的 Release 资产：
+
+- 推送 `main` 分支：自动构建并更新 `latest` Release，安装脚本默认会下载这个 Release。
+- 推送 `v*` 标签，例如 `v0.1.0`：自动创建或更新对应版本的 GitHub Release。
+
+每个 Release 都会包含：
+
+- `f2bui-linux-amd64`
+- `f2bui-linux-arm64`
+- `checksums.txt`
+
 ## 手动运行 Release 二进制
 
 如果不想安装为系统服务，也可以直接从 GitHub Releases 下载二进制文件运行：
